@@ -58,7 +58,9 @@ export default function VantaTrunk() {
     // Thin 1px lines at 30% opacity don't need retina resolution or 60 fps:
     // 1x pixels and 30 fps cut the work substantially with no visible change.
     effect.p5?.pixelDensity(1);
-    effect.p5?.frameRate(30);
+    // Phones: slower still (the rings drift slowly, so 20 fps reads fine).
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    effect.p5?.frameRate(coarse ? 20 : 30);
 
     // Don't burn CPU while the tab is in the background.
     const onVisibility = () =>

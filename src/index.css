@@ -14,7 +14,7 @@
 
     --color-text-primary: #000000;
     --color-text-secondary: #555555;
-    --color-text-tertiary: #888888;
+    --color-text-tertiary: #707070; /* >= 4.5:1 on white */
 
     --color-border: rgba(0, 0, 0, 0.08);
     --color-border-hover: rgba(0, 0, 0, 0.15);
@@ -36,7 +36,7 @@
 
     --color-text-primary: #FFFFFF;
     --color-text-secondary: #888888;
-    --color-text-tertiary: #555555;
+    --color-text-tertiary: #777777; /* >= 4.5:1 on black */
 
     --color-border: rgba(255, 255, 255, 0.08);
     --color-border-hover: rgba(255, 255, 255, 0.15);

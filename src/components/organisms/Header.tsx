@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { useTheme } from "@/contexts/ThemeContext";
 import TrunkThumb from "@/components/atoms/TrunkThumb";
@@ -30,6 +30,9 @@ export default function Header() {
   const [atHero, setAtHero] = useState(true);
   const { theme, toggleTheme } = useTheme();
   const lenis = useLenis();
+  // Hero height is measured on resize, not on every scroll event: reading
+  // offsetHeight inside the scroll handler forces a synchronous layout.
+  const heroHeightRef = useRef(0);
 
   // Mobile menu links: collapse the menu first, then start the page scroll
   // once it is mostly folded, so the two animations run in sequence instead of
@@ -76,15 +79,25 @@ export default function Header() {
   }, [mobileOpen]);
 
   useEffect(() => {
+    const measure = () => {
+      heroHeightRef.current =
+        document.getElementById("hero")?.offsetHeight ?? window.innerHeight;
+    };
     const onScroll = () => {
       setScrolled(window.scrollY > 20);
-      const hero = document.getElementById("hero");
-      const heroHeight = hero?.offsetHeight ?? window.innerHeight;
-      setAtHero(window.scrollY < heroHeight * 0.5);
+      setAtHero(window.scrollY < heroHeightRef.current * 0.5);
     };
-    onScroll();
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    onResize();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   return (

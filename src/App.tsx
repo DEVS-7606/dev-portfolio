@@ -17,7 +17,7 @@ const VantaTrunk = lazy(() => import("@/components/organisms/VantaTrunk"));
 
 /**
  * The Trunk background is decorative and heavy (p5, ~250 kB gzipped). Load it
- * only after the page is interactive and the browser is idle, and skip it on
+ * only after the visitor interacts (or a late fallback), and skip it on
  * low-end devices, Data Saver, or slow connections.
  */
 function useDecorativeBackground() {
@@ -34,19 +34,25 @@ function useDecorativeBackground() {
       /(^|-)2g$/.test(nav.connection?.effectiveType ?? "");
     if (lowEnd) return;
 
-    const start = () => setReady(true);
-    // Safari has no requestIdleCallback, so treat it as optional.
-    const w = window as Window &
-      Partial<Pick<Window, "requestIdleCallback" | "cancelIdleCallback">>;
-    let cancel: () => void;
-    if (w.requestIdleCallback && w.cancelIdleCallback) {
-      const id = w.requestIdleCallback(start, { timeout: 4000 });
-      cancel = () => w.cancelIdleCallback?.(id);
-    } else {
-      const id = window.setTimeout(start, 2000);
-      cancel = () => window.clearTimeout(id);
-    }
-    return cancel;
+    // Start once the visitor first interacts (the page is clearly usable and
+    // the main thread is theirs), or after a late fallback for people who just
+    // sit and read. Doing it earlier put ~3 s of p5 work inside the load window
+    // (Lighthouse mobile: Total Blocking Time 1.8 s).
+    const events = ["pointerdown", "wheel", "keydown", "touchstart", "scroll"] as const;
+    let timer = 0;
+    const start = () => {
+      cleanup();
+      setReady(true);
+    };
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, start));
+    };
+    events.forEach((e) =>
+      window.addEventListener(e, start, { once: true, passive: true }),
+    );
+    timer = window.setTimeout(start, 8000);
+    return cleanup;
   }, []);
   return ready;
 }
