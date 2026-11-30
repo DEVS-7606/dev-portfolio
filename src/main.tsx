@@ -12,7 +12,14 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ReactLenis
       root
-      options={{ lerp: 0.04, anchors: true, autoRaf: true }}
+      options={{
+        // Normal wheel/trackpad scrolling: quick, lightly smoothed.
+        lerp: 0.1,
+        // Clicks on in-page links (desktop navbar, mobile menu, logo, hero
+        // scroll indicator): a slower, floatier glide to the section.
+        anchors: { lerp: 0.04 },
+        autoRaf: true,
+      }}
     />
     <ThemeProvider>
       <App />
