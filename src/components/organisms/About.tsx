@@ -69,7 +69,7 @@ const About = () => {
                   className="group flex flex-col items-center gap-3 cursor-default"
                 >
                   <div className="flex items-center justify-center w-16 h-16 rounded-full border border-[var(--color-border-hover)] group-hover:border-[var(--color-accent)] text-[var(--color-text-secondary)] group-hover:text-[var(--color-accent)] transition-all duration-300">
-                    <Icon className="text-3xl" />
+                    <Icon className="text-3xl" aria-hidden="true" />
                   </div>
                   <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors duration-300 text-center">
                     {skill.name}
