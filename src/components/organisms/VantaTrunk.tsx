@@ -20,7 +20,7 @@ const TRUNK_THEME = {
  * readable. Runs on phones too (Vanta uses fewer rings on mobile); only
  * disabled for reduced-motion users.
  */
-export default function VantaTrunk() {
+export default function VantaTrunk({ onReady }: { onReady?: () => void }) {
   const { theme } = useTheme();
   const elRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +37,10 @@ export default function VantaTrunk() {
   // (Re)create the effect when enabled or when the theme changes.
   useEffect(() => {
     const el = elRef.current;
-    if (!enabled || !el) return;
+    if (!enabled || !el) {
+      onReady?.();
+      return;
+    }
 
     const effect = TRUNK({
       el,
@@ -55,6 +58,9 @@ export default function VantaTrunk() {
       chaos: 1,
     });
 
+    // Two frames: the first has been drawn once the second is requested.
+    requestAnimationFrame(() => requestAnimationFrame(() => onReady?.()));
+
     // Thin 1px lines at 30% opacity don't need retina resolution or 60 fps:
     // 1x pixels and 30 fps cut the work substantially with no visible change.
     effect.p5?.pixelDensity(1);
@@ -71,6 +77,7 @@ export default function VantaTrunk() {
       document.removeEventListener("visibilitychange", onVisibility);
       effect.destroy();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onReady is a one-shot signal
   }, [enabled, theme]);
 
   if (!enabled) return null;
