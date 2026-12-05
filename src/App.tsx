@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import Preloader from "@/components/organisms/Preloader";
 import SilentBoundary from "@/components/atoms/SilentBoundary";
 import Header from "@/components/organisms/Header";
 import Hero from "@/components/organisms/Hero";
@@ -11,55 +12,33 @@ import Contact from "@/components/organisms/Contact";
 import { useScrollSpy } from "@/hooks/useScrollSpy";
 import Footer from "@/components/organisms/Footer";
 
-// Three.js is heavy — load it in its own chunk, after the page is interactive.
-
+// p5 is heavy — keep it in its own chunk; the loader covers its load time.
 const VantaTrunk = lazy(() => import("@/components/organisms/VantaTrunk"));
 
-/**
- * The Trunk background is decorative and heavy (p5, ~250 kB gzipped). Load it
- * only after the visitor interacts (or a late fallback), and skip it on
- * low-end devices, Data Saver, or slow connections.
- */
-function useDecorativeBackground() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const nav = navigator as Navigator & {
-      deviceMemory?: number;
-      connection?: { saveData?: boolean; effectiveType?: string };
-    };
-    const lowEnd =
-      (nav.hardwareConcurrency ?? 8) <= 2 ||
-      (nav.deviceMemory ?? 8) <= 2 ||
-      nav.connection?.saveData === true ||
-      /(^|-)2g$/.test(nav.connection?.effectiveType ?? "");
-    if (lowEnd) return;
-
-    // Start once the visitor first interacts (the page is clearly usable and
-    // the main thread is theirs), or after a late fallback for people who just
-    // sit and read. Doing it earlier put ~3 s of p5 work inside the load window
-    // (Lighthouse mobile: Total Blocking Time 1.8 s).
-    const events = ["pointerdown", "wheel", "keydown", "touchstart", "scroll"] as const;
-    let timer = 0;
-    const start = () => {
-      cleanup();
-      setReady(true);
-    };
-    const cleanup = () => {
-      window.clearTimeout(timer);
-      events.forEach((e) => window.removeEventListener(e, start));
-    };
-    events.forEach((e) =>
-      window.addEventListener(e, start, { once: true, passive: true }),
-    );
-    timer = window.setTimeout(start, 8000);
-    return cleanup;
-  }, []);
-  return ready;
+/** Trunk is skipped on low-end devices, Data Saver, or slow connections. */
+function canRunBackground() {
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean; effectiveType?: string };
+  };
+  return !(
+    (nav.hardwareConcurrency ?? 8) <= 2 ||
+    (nav.deviceMemory ?? 8) <= 2 ||
+    nav.connection?.saveData === true ||
+    /(^|-)2g$/.test(nav.connection?.effectiveType ?? "")
+  );
 }
 
 function App() {
   useScrollSpy();
-  const showBackground = useDecorativeBackground();
+  const [showBackground] = useState(canRunBackground);
+  // Loader covers the page until the Trunk's first frame is drawn. It always
+  // clears (no Trunk, or a 6 s cap) so a failed chunk can't trap the visitor.
+  const [loaded, setLoaded] = useState(!showBackground);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLoaded(true), 6000);
+    return () => window.clearTimeout(t);
+  }, []);
 
   return (
     <div className="relative min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] font-body">
@@ -96,10 +75,12 @@ function App() {
         <div className="absolute top-[45%] left-0 w-[120px] h-px bg-gradient-to-r from-[var(--color-accent)] to-transparent opacity-8" />
       </div>
 
+      <Preloader ready={loaded} />
+
       {showBackground && (
         <SilentBoundary>
           <Suspense fallback={null}>
-            <VantaTrunk />
+            <VantaTrunk onReady={() => setLoaded(true)} />
           </Suspense>
         </SilentBoundary>
       )}

@@ -215,3 +215,20 @@ body {
     transform: scale(2.2);
   }
 }
+
+/* ─── Preloader ─── */
+@keyframes preloader-draw {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes preloader-grow {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.preloader-stroke {
+  stroke-dasharray: 22;
+  animation: preloader-draw 1.2s cubic-bezier(0.455, 0.03, 0.515, 0.955) 0.2s both;
+}
+.preloader-bar {
+  animation: preloader-grow 1.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) both;
+}
